@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}学生工作台{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-home"></i> 欢迎回来，{{ current_user.real_name or current_user.username }}</h2>
+
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-primary">{{ in_progress_exams|length }}</div>
+                    <div class="stats-label"><i class="fas fa-play-circle"></i> 进行中的考试</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-success">{{ upcoming_exams|length }}</div>
+                    <div class="stats-label"><i class="fas fa-calendar"></i> 即将开始</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-warning">{{ recent_records|length }}</div>
+                    <div class="stats-label"><i class="fas fa-history"></i> 最近考试</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-danger">{{ wrong_count }}</div>
+                    <div class="stats-label"><i class="fas fa-exclamation-circle"></i> 待复习错题</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            {% if in_progress_exams %}
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm border-primary">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-play-circle"></i> 正在进行的考试</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            {% for exam in in_progress_exams %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <h6 class="mb-1">{{ exam.title }}</h6>
+                                    <span class="badge bg-primary">进行中</span>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    <i class="fas fa-clock"></i> 结束时间：{{ exam.end_time.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <div class="d-flex justify-content-end">
+                                    <a href="{{ url_for('student.start_exam', id=exam.id) }}" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-play"></i> 进入考试
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if upcoming_exams %}
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-calendar"></i> 即将开始的考试</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            {% for exam in upcoming_exams %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <h6 class="mb-1">{{ exam.title }}</h6>
+                                    <span class="badge bg-secondary">待开始</span>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    <i class="fas fa-clock"></i> 开始时间：{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <p class="mb-0 text-muted small">
+                                    <i class="fas fa-hourglass-half"></i> 时长：{{ exam.duration_minutes }} 分钟
+                                </p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if recent_records %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-history"></i> 最近考试记录</h5>
+                <a href="{{ url_for('student.exam_history') }}" class="btn btn-sm btn-outline-secondary">
+                    查看全部
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>考试名称</th>
+                                <th>提交时间</th>
+                                <th>总分</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_records %}
+                            <tr>
+                                <td>{{ record.exam.title }}</td>
+                                <td>{{ record.submit_time.strftime('%Y-%m-%d %H:%M') if record.submit_time else '-' }}</td>
+                                <td>
+                                    {% if record.total_score is not none %}
+                                        {% set exam = record.exam %}
+                                        <strong class="{% if record.total_score >= exam.pass_score %}text-success{% else %}text-danger{% endif %}">
+                                            {{ record.total_score }} 分
+                                        </strong>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge 
+                                        {% if record.status == 'completed' %}bg-success
+                                        {% elif record.status == 'pending_review' %}bg-warning
+                                        {% elif record.status == 'submitted' %}bg-info
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ record.get_status_name() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if record.status in ['submitted', 'pending_review', 'completed'] %}
+                                    <a href="{{ url_for('student.exam_result', record_id=record.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> 查看
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not in_progress_exams and not upcoming_exams and not recent_records %}
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-graduation-cap text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">暂无考试安排</h4>
+                <p class="text-muted">请等待教师发布考试</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

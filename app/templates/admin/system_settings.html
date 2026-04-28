@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}系统设置{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-cog"></i> 系统设置</h2>
+
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-shield-alt"></i> 安全设置</h5>
+                    </div>
+                    <div class="card-body">
+                        <form>
+                            <div class="mb-3">
+                                <label class="form-label">最大切屏次数</label>
+                                <input type="number" class="form-control" value="3" min="0">
+                                <small class="text-muted">学生切屏超过此次数将被强制交卷</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">会话超时时间（分钟）</label>
+                                <input type="number" class="form-control" value="120" min="5">
+                            </div>
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="ipCheck" checked>
+                                <label class="form-check-label" for="ipCheck">启用IP限制检查</label>
+                            </div>
+                            <button type="button" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 保存设置
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-file-upload"></i> 文件上传设置</h5>
+                    </div>
+                    <div class="card-body">
+                        <form>
+                            <div class="mb-3">
+                                <label class="form-label">最大上传文件大小（MB）</label>
+                                <input type="number" class="form-control" value="16" min="1">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">允许的文件类型</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" checked>
+                                    <label class="form-check-label">图片文件（jpg, png, gif）</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" checked>
+                                    <label class="form-check-label">Excel文件（xlsx, xls）</label>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 保存设置
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> 系统信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>系统版本：</strong>
+                    </div>
+                    <div class="col-md-9">
+                        1.0.0
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Flask版本：</strong>
+                    </div>
+                    <div class="col-md-9">
+                        2.3.0+
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>数据库：</strong>
+                    </div>
+                    <div class="col-md-9">
+                        SQLite / PostgreSQL
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

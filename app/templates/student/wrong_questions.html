@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}错题本{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-exclamation-circle"></i> 错题本</h2>
+
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-primary">{{ stats.total }}</div>
+                    <div class="stats-label"><i class="fas fa-list"></i> 错题总数</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-danger">{{ stats.new }}</div>
+                    <div class="stats-label"><i class="fas fa-clock"></i> 待复习</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-warning">{{ stats.reviewed }}</div>
+                    <div class="stats-label"><i class="fas fa-book"></i> 已复习</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-success">{{ stats.mastered }}</div>
+                    <div class="stats-label"><i class="fas fa-trophy"></i> 已掌握</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="btn-group">
+                    <a href="{{ url_for('student.wrong_questions') }}" class="btn {% if not current_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        全部
+                    </a>
+                    {% for val, name in statuses %}
+                    <a href="{{ url_for('student.wrong_questions', status=val) }}" class="btn {% if current_status == val %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        {{ name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% if wrong_questions %}
+                <div class="list-group">
+                    {% for wq in wrong_questions %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="mb-2">
+                                    <span class="badge bg-info me-2">{{ wq.question.get_type_name() }}</span>
+                                    <span class="badge 
+                                        {% if wq.question.difficulty == 1 %}bg-success
+                                        {% elif wq.question.difficulty == 2 %}bg-warning
+                                        {% else %}bg-danger{% endif %} me-2">
+                                        {{ wq.question.get_difficulty_name() }}
+                                    </span>
+                                    <span class="badge 
+                                        {% if wq.status == 'new' %}bg-danger
+                                        {% elif wq.status == 'reviewed' %}bg-warning
+                                        {% else %}bg-success{% endif %}">
+                                        {{ wq.get_status_name() }}
+                                    </span>
+                                </div>
+                                <p class="mb-1">{{ wq.question.content[:100] }}{% if wq.question.content|length > 100 %}...{% endif %}</p>
+                                <div class="text-muted small">
+                                    <span>错误次数：{{ wq.error_count }}</span>
+                                    <span class="ms-3">复习次数：{{ wq.review_count }}</span>
+                                    {% if wq.last_review_at %}
+                                    <span class="ms-3">最后复习：{{ wq.last_review_at.strftime('%Y-%m-%d') }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="ms-3">
+                                <a href="{{ url_for('student.practice_wrong_question', id=wq.id) }}" class="btn btn-sm btn-primary me-1">
+                                    <i class="fas fa-play"></i> 练习
+                                </a>
+                                <a href="{{ url_for('student.review_wrong_question', id=wq.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-eye"></i> 详情
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if pagination.pages > 1 %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('student.wrong_questions', page=pagination.prev_num, status=current_status) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in pagination.iter_pages() %}
+                            {% if page %}
+                                {% if page != pagination.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('student.wrong_questions', page=page, status=current_status) }}">{{ page }}</a>
+                                </li>
+                                {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('student.wrong_questions', page=pagination.next_num, status=current_status) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                {% else %}
+                <p class="text-muted text-center py-4">
+                    <i class="fas fa-smile-beam text-success" style="font-size: 3rem;"></i>
+                </p>
+                <p class="text-muted text-center">太棒了！您还没有错题记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

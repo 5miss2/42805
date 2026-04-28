@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}我的考试{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-calendar-check"></i> 我的考试</h2>
+
+        {% if available_exams %}
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-play-circle"></i> 可参加的考试</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for exam in available_exams %}
+                    <div class="list-group-item">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 class="mb-1">{{ exam.title }}</h5>
+                                {% if exam.description %}
+                                <p class="mb-1 text-muted small">{{ exam.description }}</p>
+                                {% endif %}
+                                <div class="text-muted small">
+                                    <span><i class="fas fa-clock"></i> 考试时间：{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ exam.end_time.strftime('%H:%M') }}</span>
+                                    <span class="ms-3"><i class="fas fa-hourglass-half"></i> 时长：{{ exam.duration_minutes }} 分钟</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a href="{{ url_for('student.start_exam', id=exam.id) }}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-play"></i> 开始考试
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if upcoming_exams %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar"></i> 即将开始</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>考试名称</th>
+                                <th>开始时间</th>
+                                <th>结束时间</th>
+                                <th>时长</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in upcoming_exams %}
+                            <tr>
+                                <td>{{ exam.title }}</td>
+                                <td>{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ exam.end_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ exam.duration_minutes }} 分钟</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not available_exams and not upcoming_exams %}
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-calendar-times text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">暂无考试</h4>
+                <p class="text-muted">目前没有可以参加的考试</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

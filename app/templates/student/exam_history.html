@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}考试历史{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-history"></i> 考试历史</h2>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% if records %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>考试名称</th>
+                                <th>开始时间</th>
+                                <th>提交时间</th>
+                                <th>用时</th>
+                                <th>总分</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in records %}
+                            <tr>
+                                <td>{{ record.exam.title }}</td>
+                                <td>{{ record.start_time.strftime('%Y-%m-%d %H:%M') if record.start_time else '-' }}</td>
+                                <td>{{ record.submit_time.strftime('%Y-%m-%d %H:%M') if record.submit_time else '-' }}</td>
+                                <td>
+                                    {% if record.time_spent_seconds %}
+                                    {{ record.time_spent_seconds // 60 }} 分 {{ record.time_spent_seconds % 60 }} 秒
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.total_score is not none %}
+                                        {% set exam = record.exam %}
+                                        <strong class="{% if record.total_score >= exam.pass_score %}text-success{% else %}text-danger{% endif %}">
+                                            {{ record.total_score }} / {{ exam.paper.total_score if exam.paper else 100 }}
+                                        </strong>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge 
+                                        {% if record.status == 'completed' %}bg-success
+                                        {% elif record.status == 'pending_review' %}bg-warning
+                                        {% elif record.status == 'submitted' %}bg-info
+                                        {% elif record.status == 'in_progress' %}bg-primary
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ record.get_status_name() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if record.status in ['submitted', 'pending_review', 'completed'] %}
+                                    <a href="{{ url_for('student.exam_result', record_id=record.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> 查看结果
+                                    </a>
+                                    {% elif record.status == 'in_progress' %}
+                                    <a href="{{ url_for('student.take_exam', id=record.exam_id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-play"></i> 继续考试
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if pagination.pages > 1 %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('student.exam_history', page=pagination.prev_num) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in pagination.iter_pages() %}
+                            {% if page %}
+                                {% if page != pagination.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('student.exam_history', page=page) }}">{{ page }}</a>
+                                </li>
+                                {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('student.exam_history', page=pagination.next_num) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                {% else %}
+                <p class="text-muted text-center py-4">暂无考试记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}考试管理{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-calendar-check"></i> 考试管理</h2>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% if exams %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>考试名称</th>
+                                <th>试卷</th>
+                                <th>开始时间</th>
+                                <th>结束时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in exams %}
+                            <tr>
+                                <td>{{ exam.id }}</td>
+                                <td>{{ exam.title }}</td>
+                                <td>{{ exam.paper.title if exam.paper else '-' }}</td>
+                                <td>{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ exam.end_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if exam.status == 'scheduled' %}bg-secondary
+                                        {% elif exam.status == 'in_progress' %}bg-primary
+                                        {% elif exam.status == 'pending_review' %}bg-warning
+                                        {% elif exam.status == 'completed' %}bg-success
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ exam.get_status_name() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin.exam_records', id=exam.id) }}" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-chart-bar"></i> 成绩
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if pagination.pages > 1 %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.exams', page=pagination.prev_num) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in pagination.iter_pages() %}
+                            {% if page %}
+                                {% if page != pagination.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.exams', page=page) }}">{{ page }}</a>
+                                </li>
+                                {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.exams', page=pagination.next_num) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                {% else %}
+                <p class="text-muted text-center py-4">暂无考试数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

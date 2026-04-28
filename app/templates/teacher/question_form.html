@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from 'bootstrap5/form.html' import render_form %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-{{ 'plus' if title == '添加题目' else 'edit' }}"></i> {{ title }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle"></i> 填写说明：</h6>
+                            <ul class="mb-0 small">
+                                <li><strong>选项：</strong>JSON格式，如 ["选项A", "选项B", "选项C", "选项D"]</li>
+                                <li><strong>正确答案：</strong>
+                                    <ul>
+                                        <li>单选题/判断题：直接填写答案，如 "A" 或 "true"</li>
+                                        <li>多选题：JSON数组，如 ["A", "B", "C"]</li>
+                                        <li>填空题：支持多答案，用 | 分隔，如 "答案1|答案2"</li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        </div>
+                        {{ render_form(form) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

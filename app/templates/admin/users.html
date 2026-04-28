@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-users"></i> 用户管理</h2>
+            <div class="btn-group">
+                <a href="{{ url_for('admin.users') }}" class="btn {% if not current_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    全部
+                </a>
+                {% for role in roles %}
+                <a href="{{ url_for('admin.users', role=role.name) }}" class="btn {% if current_filter == role.name %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    {{ role.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% if users %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户名</th>
+                                <th>姓名</th>
+                                <th>邮箱</th>
+                                <th>学号/工号</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>最后登录</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.id }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.real_name or '-' }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.student_id }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if user.role.name == 'Administrator' %}bg-danger
+                                        {% elif user.role.name == 'Teacher' %}bg-warning
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ user.role.name }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if user.active %}
+                                    <span class="badge bg-success">正常</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">已禁用</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.edit_user', id=user.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-edit"></i> 编辑
+                                    </a>
+                                    {% if user.id != current_user.id %}
+                                    <a href="{{ url_for('admin.toggle_user_active', id=user.id) }}" class="btn btn-sm {% if user.active %}btn-warning{% else %}btn-success{% endif %}">
+                                        <i class="fas fa-{{ 'ban' if user.active else 'check' }}"></i>
+                                        {% if user.active %}禁用{% else %}启用{% endif %}
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if pagination.pages > 1 %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num, role=current_filter) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in pagination.iter_pages() %}
+                            {% if page %}
+                                {% if page != pagination.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.users', page=page, role=current_filter) }}">{{ page }}</a>
+                                </li>
+                                {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num, role=current_filter) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                {% else %}
+                <p class="text-muted text-center py-4">暂无用户数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

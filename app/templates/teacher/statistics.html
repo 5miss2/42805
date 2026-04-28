@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}成绩统计{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-chart-bar"></i> 成绩统计</h2>
+
+        {% if exam_stats %}
+        {% for stat in exam_stats %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ stat.exam.title }}</h5>
+                <a href="{{ url_for('teacher.exam_records', id=stat.exam.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-list"></i> 查看详情
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h3 class="text-primary">{{ stat.total_records }}</h3>
+                            <small class="text-muted">参考人数</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h3 class="text-success">{{ stat.completed_records }}</h3>
+                            <small class="text-muted">已完成</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h3 class="text-info">{{ stat.avg_score }}</h3>
+                            <small class="text-muted">平均分</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h3 class="text-warning">{{ stat.pass_rate }}%</h3>
+                            <small class="text-muted">及格率</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6><strong>考试信息：</strong></h6>
+                    <div class="row text-muted small">
+                        <div class="col-md-4">
+                            <i class="fas fa-calendar"></i> {{ stat.exam.start_time.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+                        <div class="col-md-4">
+                            <i class="fas fa-clock"></i> {{ stat.exam.duration_minutes }} 分钟
+                        </div>
+                        <div class="col-md-4">
+                            <i class="fas fa-file-alt"></i> {{ stat.exam.paper.title if stat.exam.paper else '-' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-chart-bar text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">暂无统计数据</h4>
+                <p class="text-muted">请先创建考试并让学生参加考试</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block title %}在线考试 - {{ exam.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { overflow: hidden; }
+    .exam-container { height: calc(100vh - 56px); display: flex; flex-direction: column; }
+    .exam-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 20px; }
+    .exam-content { flex: 1; overflow-y: auto; padding: 20px; }
+    .exam-footer { background: #f8f9fa; padding: 15px 20px; border-top: 1px solid #dee2e6; }
+    .question-nav { position: fixed; right: 20px; top: 80px; width: 200px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 15px; z-index: 100; }
+    .question-nav-item { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; margin: 2px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+    .q-nav-unanswered { background: #e9ecef; color: #6c757d; }
+    .q-nav-answered { background: #28a745; color: white; }
+    .q-nav-current { background: #007bff; color: white; }
+    .question-card { margin-bottom: 30px; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .answer-option:hover { background: #f8f9fa; }
+    .answer-option.selected { background: #007bff !important; color: white; border-color: #007bff; }
+    .answer-option input[type="radio"], .answer-option input[type="checkbox"] { display: none; }
+    .fill-blank-input { width: 200px; display: inline-block; }
+    .short-answer-textarea { min-height: 150px; }
+    .essay-textarea { min-height: 250px; }
+    .warning-flash { animation: flash 1s infinite; }
+    @keyframes flash {
+        0%, 50% { opacity: 1; }
+        25%, 75% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="exam-container">
+    <div class="exam-header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h4 class="mb-0"><i class="fas fa-file-alt"></i> {{ exam.title }}</h4>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="d-inline-flex align-items-center">
+                        <span class="me-3">
+                            <i class="fas fa-users"></i> 切屏：
+                            <strong class="{% if record.screen_switches >= exam.max_screen_switches %}text-danger warning-flash{% endif %}">
+                                {{ record.screen_switches }}
+                            </strong> / {{ exam.max_screen_switches }}
+                        </span>
+                        <span class="exam-timer">
+                            <i class="fas fa-clock"></i> 
+                            <span id="exam-timer">{{ remaining_seconds // 60 }}:{{ '%02d' % (remaining_seconds % 60) }}</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="exam-content">
+        <div class="row">
+            <div class="col-md-10">
+                <form id="exam-form" method="post" action="{{ url_for('student.submit_exam', id=exam.id) }}">
+                    {% for item in questions_data %}
+                    <div class="question-card" id="question-{{ loop.index }}" data-qid="{{ loop.index }}">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <span class="question-number">{{ loop.index }}</span>
+                                <span class="badge bg-info me-2">{{ item.question.get_type_name() }}</span>
+                                <span class="badge bg-secondary">{{ item.score }} 分</span>
+                            </div>
+                            <span class="text-muted small" id="q-status-{{ loop.index }}">
+                                {% if item.user_answer %}
+                                <span class="text-success"><i class="fas fa-check-circle"></i> 已作答</span>
+                                {% else %}
+                                <span class="text-secondary"><i class="far fa-circle"></i> 未作答</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>{{ item.question.content }}</h5>
+                        </div>
+
+                        {% if item.question.question_type == 'single_choice' %}
+                            {% set options = item.options %}
+                            {% if options %}
+                            <div class="answer-options">
+                                {% for opt in options %}
+                                    {% if opt is mapping %}
+                                        {% set opt_label = opt.label %}
+                                        {% set opt_text = opt.text %}
+                                    {% else %}
+                                        {% set opt_label = chr(65 + loop.index0) %}
+                                        {% set opt_text = opt %}
+                                    {% endif %}
+                                    <label class="answer-option d-block p-3 mb-2 rounded border">
+                                        <input type="radio" name="q_{{ item.pq_id }}" value="{{ opt_label }}" 
+                                               {% if item.user_answer == opt_label %}checked{% endif %}
+                                               onchange="saveAnswer({{ item.pq_id }}, '{{ opt_label }}', {{ loop.index }})">
+                                        <strong>{{ opt_label }}.</strong> {{ opt_text }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                        {% elif item.question.question_type == 'multiple_choice' %}
+                            {% set options = item.options %}
+                            {% if options %}
+                            <div class="alert alert-info small">
+                                <i class="fas fa-info-circle"></i> 本题为多选题，请选择所有正确答案
+                            </div>
+                            <div class="answer-options">
+                                {% for opt in options %}
+                                    {% if opt is mapping %}
+                                        {% set opt_label = opt.label %}
+                                        {% set opt_text = opt.text %}
+                                    {% else %}
+                                        {% set opt_label = chr(65 + loop.index0) %}
+                                        {% set opt_text = opt %}
+                                    {% endif %}
+                                    <label class="answer-option d-block p-3 mb-2 rounded border">
+                                        <input type="checkbox" name="q_{{ item.pq_id }}" value="{{ opt_label }}"
+                                               {% if item.user_answer and opt_label in item.user_answer.split(',') %}checked{% endif %}
+                                               onchange="saveMultipleAnswer({{ item.pq_id }}, {{ loop.index }})">
+                                        <strong>{{ opt_label }}.</strong> {{ opt_text }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                        {% elif item.question.question_type == 'true_false' %}
+                        <div class="answer-options">
+                            <label class="answer-option d-block p-3 mb-2 rounded border">
+                                <input type="radio" name="q_{{ item.pq_id }}" value="true"
+                                       {% if item.user_answer == 'true' %}checked{% endif %}
+                                       onchange="saveAnswer({{ item.pq_id }}, 'true', {{ loop.index }})">
+                                <strong>对</strong>
+                            </label>
+                            <label class="answer-option d-block p-3 mb-2 rounded border">
+                                <input type="radio" name="q_{{ item.pq_id }}" value="false"
+                                       {% if item.user_answer == 'false' %}checked{% endif %}
+                                       onchange="saveAnswer({{ item.pq_id }}, 'false', {{ loop.index }})">
+                                <strong>错</strong>
+                            </label>
+                        </div>
+
+                        {% elif item.question.question_type == 'fill_blank' %}
+                        <div class="mb-3">
+                            <label class="form-label">请填写答案：</label>
+                            <input type="text" name="q_{{ item.pq_id }}" class="form-control fill-blank-input"
+                                   value="{{ item.user_answer or '' }}"
+                                   onblur="saveAnswer({{ item.pq_id }}, this.value, {{ loop.index }})">
+                        </div>
+
+                        {% elif item.question.question_type == 'short_answer' %}
+                        <div class="mb-3">
+                            <label class="form-label">请作答：</label>
+                            <textarea name="q_{{ item.pq_id }}" class="form-control short-answer-textarea"
+                                      onblur="saveAnswer({{ item.pq_id }}, this.value, {{ loop.index }})">{{ item.user_answer or '' }}</textarea>
+                        </div>
+
+                        {% elif item.question.question_type == 'essay' %}
+                        <div class="mb-3">
+                            <label class="form-label">请作答：</label>
+                            <textarea name="q_{{ item.pq_id }}" class="form-control essay-textarea"
+                                      onblur="saveAnswer({{ item.pq_id }}, this.value, {{ loop.index }})">{{ item.user_answer or '' }}</textarea>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </form>
+            </div>
+            
+            <div class="col-md-2">
+                <div class="question-nav">
+                    <h6 class="mb-3"><i class="fas fa-list"></i> 题目导航</h6>
+                    {% for item in questions_data %}
+                    <a href="#question-{{ loop.index }}" class="question-nav-item {% if item.user_answer %}q-nav-answered{% else %}q-nav-unanswered{% endif %}"
+                       data-qid="{{ loop.index }}">
+                        {{ loop.index }}
+                    </a>
+                    {% endfor %}
+                    <hr>
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="question-nav-item q-nav-answered me-2"></span>
+                        <small class="text-muted">已作答</small>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="question-nav-item q-nav-unanswered me-2"></span>
+                        <small class="text-muted">未作答</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="exam-footer">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <span class="text-muted">
+                        已作答：<span id="answered-count">{{ questions_data|selectattr('user_answer')|list|length }}</span> / {{ questions_data|length }} 题
+                    </span>
+                </div>
+                <div class="col-md-6 text-end">
+                    <button type="button" class="btn btn-warning me-2" onclick="confirmSubmit()">
+                        <i class="fas fa-paper-plane"></i> 交卷
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle text-warning"></i> 确认交卷</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要提交试卷吗？</p>
+                <p class="text-warning"><strong>提交后将无法修改答案！</strong></p>
+                <p id="unanswered-warning" class="text-danger" style="display:none;">
+                    <i class="fas fa-exclamation-circle"></i> 还有 <span id="unanswered-count"></span> 题未作答
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">继续答题</button>
+                <button type="button" class="btn btn-primary" onclick="submitExam()">
+                    <i class="fas fa-check"></i> 确认交卷
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var examId = {{ exam.id }};
+    var totalQuestions = {{ questions_data|length }};
+    var remainingSeconds = {{ remaining_seconds }};
+    var maxScreenSwitches = {{ exam.max_screen_switches }};
+    var heartbeatInterval;
+
+    function formatTime(seconds) {
+        var mins = Math.floor(seconds / 60);
+        var secs = seconds % 60;
+        return mins + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+
+    function updateTimer() {
+        remainingSeconds--;
+        document.getElementById('exam-timer').textContent = formatTime(remainingSeconds);
+        
+        if (remainingSeconds <= 60) {
+            document.getElementById('exam-timer').classList.add('warning-flash');
+        }
+        
+        if (remainingSeconds <= 0) {
+            clearInterval(heartbeatInterval);
+            alert('考试时间已到，系统将自动提交您的答案。');
+            document.getElementById('exam-form').submit();
+        }
+    }
+
+    function saveAnswer(pqId, answer, qIndex) {
+        var formData = new FormData();
+        formData.append('pq_id', pqId);
+        formData.append('answer', answer);
+        
+        fetch('{{ url_for("student.save_answer", id=exam.id) }}', {
+            method: 'POST',
+            body: formData
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.success) {
+                updateQuestionStatus(qIndex, true);
+            }
+        });
+    }
+
+    function saveMultipleAnswer(pqId, qIndex) {
+        var checkboxes = document.querySelectorAll('input[name="q_' + pqId + '"]:checked');
+        var values = [];
+        checkboxes.forEach(function(cb) {
+            values.push(cb.value);
+        });
+        saveAnswer(pqId, values.join(','), qIndex);
+    }
+
+    function updateQuestionStatus(qIndex, answered) {
+        var statusEl = document.getElementById('q-status-' + qIndex);
+        var navEl = document.querySelector('.question-nav-item[data-qid="' + qIndex + '"]');
+        
+        if (answered) {
+            statusEl.innerHTML = '<span class="text-success"><i class="fas fa-check-circle"></i> 已作答</span>';
+            navEl.classList.remove('q-nav-unanswered');
+            navEl.classList.add('q-nav-answered');
+        } else {
+            statusEl.innerHTML = '<span class="text-secondary"><i class="far fa-circle"></i> 未作答</span>';
+            navEl.classList.remove('q-nav-answered');
+            navEl.classList.add('q-nav-unanswered');
+        }
+        
+        updateAnsweredCount();
+    }
+
+    function updateAnsweredCount() {
+        var answered = document.querySelectorAll('.question-nav-item.q-nav-answered').length;
+        document.getElementById('answered-count').textContent = answered;
+    }
+
+    function confirmSubmit() {
+        var unanswered = totalQuestions - document.querySelectorAll('.question-nav-item.q-nav-answered').length;
+        var warningEl = document.getElementById('unanswered-warning');
+        var countEl = document.getElementById('unanswered-count');
+        
+        if (unanswered > 0) {
+            warningEl.style.display = 'block';
+            countEl.textContent = unanswered;
+        } else {
+            warningEl.style.display = 'none';
+        }
+        
+        var modal = new bootstrap.Modal(document.getElementById('submitModal'));
+        modal.show();
+    }
+
+    function submitExam() {
+        document.getElementById('exam-form').submit();
+    }
+
+    function startHeartbeat() {
+        heartbeatInterval = setInterval(function() {
+            fetch('{{ url_for("student.exam_heartbeat", id=exam.id) }}', {
+                method: 'POST'
+            }).then(function(response) {
+                return response.json();
+            }).then(function(data) {
+                if (!data.valid) {
+                    clearInterval(heartbeatInterval);
+                    if (data.reason === 'timeout') {
+                        alert('考试时间已到，系统将自动提交您的答案。');
+                    } else {
+                        alert('考试会话已结束。');
+                    }
+                    document.getElementById('exam-form').submit();
+                }
+            });
+        }, 30000);
+    }
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            fetch('{{ url_for("student.record_screen_switch", id=exam.id) }}', {
+                method: 'POST'
+            }).then(function(response) {
+                return response.json();
+            }).then(function(data) {
+                if (data.exceeded) {
+                    alert('切屏次数过多，考试已结束。');
+                    document.getElementById('exam-form').submit();
+                } else if (data.current !== undefined) {
+                    alert('检测到切屏行为！当前切屏次数：' + data.current + '/' + maxScreenSwitches);
+                }
+            });
+        }
+    });
+
+    document.querySelectorAll('a[href^="#question-"]').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            var targetId = this.getAttribute('href');
+            var target = document.querySelector(targetId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
+    setInterval(updateTimer, 1000);
+    startHeartbeat();
+</script>
+{% endblock %}

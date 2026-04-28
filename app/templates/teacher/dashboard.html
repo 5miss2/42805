@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}教师工作台{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <h2 class="mb-4"><i class="fas fa-tachometer-alt"></i> 工作台</h2>
+        
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-primary">{{ question_count }}</div>
+                    <div class="stats-label"><i class="fas fa-book"></i> 我的题目</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-success">{{ paper_count }}</div>
+                    <div class="stats-label"><i class="fas fa-file-alt"></i> 我的试卷</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-warning">{{ exam_count }}</div>
+                    <div class="stats-label"><i class="fas fa-calendar-check"></i> 我的考试</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card shadow-sm">
+                    <div class="stats-number text-info">{{ recent_exams|length }}</div>
+                    <div class="stats-label"><i class="fas fa-clock"></i> 最近考试</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-calendar"></i> 最近考试</h5>
+                        <a href="{{ url_for('teacher.exams') }}" class="btn btn-sm btn-outline-primary">
+                            查看全部
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        {% if recent_exams %}
+                        <div class="list-group list-group-flush">
+                            {% for exam in recent_exams %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ exam.title }}</h6>
+                                    <small class="text-muted">{{ exam.created_at.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <p class="mb-1 text-muted">
+                                    <i class="fas fa-clock"></i> {{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge badge-status 
+                                        {% if exam.status == 'scheduled' %}bg-secondary
+                                        {% elif exam.status == 'in_progress' %}bg-primary
+                                        {% elif exam.status == 'completed' %}bg-success
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ exam.get_status_name() }}
+                                    </span>
+                                    <a href="{{ url_for('teacher.exam_records', id=exam.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-chart-bar"></i> 成绩
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center py-4">暂无考试数据</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-link"></i> 快捷操作</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <a href="{{ url_for('teacher.add_question') }}" class="btn btn-outline-primary w-100 py-3">
+                                    <i class="fas fa-plus-circle fa-2x mb-2 d-block"></i>
+                                    添加题目
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('teacher.add_paper') }}" class="btn btn-outline-success w-100 py-3">
+                                    <i class="fas fa-file-medical fa-2x mb-2 d-block"></i>
+                                    创建试卷
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('teacher.add_exam') }}" class="btn btn-outline-warning w-100 py-3">
+                                    <i class="fas fa-calendar-plus fa-2x mb-2 d-block"></i>
+                                    安排考试
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('teacher.statistics') }}" class="btn btn-outline-info w-100 py-3">
+                                    <i class="fas fa-chart-line fa-2x mb-2 d-block"></i>
+                                    成绩统计
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

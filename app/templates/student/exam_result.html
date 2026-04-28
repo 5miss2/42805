@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}考试结果{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header 
+                        {% if is_passed %}bg-success text-white
+                        {% elif record.total_score is not none %}bg-danger text-white
+                        {% else %}bg-secondary text-white{% endif %}">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h3 class="mb-0"><i class="fas fa-clipboard-check"></i> 考试结果</h3>
+                                <p class="mb-0 opacity-75">{{ exam.title }}</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                {% if record.total_score is not none %}
+                                <div class="display-4">
+                                    {{ record.total_score }}
+                                    <small class="h6">/ {{ exam.paper.total_score if exam.paper else 100 }}</small>
+                                </div>
+                                <div>
+                                    {% if is_passed %}
+                                    <span class="badge bg-light text-success">
+                                        <i class="fas fa-trophy"></i> 恭喜通过！
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-danger">
+                                        <i class="fas fa-times-circle"></i> 未能通过
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <div class="display-4 text-muted">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <p class="mb-0">成绩待公布</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 text-center p-3">
+                                <h5 class="text-muted">客观题得分</h5>
+                                <h3 class="text-success">{{ record.objective_score }}</h3>
+                            </div>
+                            <div class="col-md-3 text-center p-3 border-start">
+                                <h5 class="text-muted">主观题得分</h5>
+                                <h3 class="text-warning">{{ record.subjective_score }}</h3>
+                            </div>
+                            <div class="col-md-3 text-center p-3 border-start">
+                                <h5 class="text-muted">用时</h5>
+                                <h3 class="text-info">{{ record.time_spent_seconds // 60 }}:{{ '%02d' % (record.time_spent_seconds % 60) }}</h3>
+                            </div>
+                            <div class="col-md-3 text-center p-3 border-start">
+                                <h5 class="text-muted">切屏次数</h5>
+                                <h3 class="{% if record.screen_switches >= exam.max_screen_switches %}text-danger{% else %}text-secondary{% endif %}">
+                                    {{ record.screen_switches }}
+                                </h3>
+                            </div>
+                        </div>
+                        <div class="row mt-3 text-muted small">
+                            <div class="col-md-4">
+                                <i class="fas fa-calendar"></i> 提交时间：{{ record.submit_time.strftime('%Y-%m-%d %H:%M') if record.submit_time else '-' }}
+                            </div>
+                            <div class="col-md-4">
+                                <i class="fas fa-info-circle"></i> 状态：
+                                <span class="badge 
+                                    {% if record.status == 'completed' %}bg-success
+                                    {% elif record.status == 'pending_review' %}bg-warning
+                                    {% elif record.status == 'submitted' %}bg-info
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ record.get_status_name() }}
+                                </span>
+                            </div>
+                            <div class="col-md-4">
+                                <i class="fas fa-check-circle"></i> 及格线：{{ exam.pass_score }} 分
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if show_answer %}
+                <h4 class="mb-3"><i class="fas fa-list"></i> 答题详情</h4>
+                {% for answer in answers %}
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>
+                                <span class="question-number">{{ loop.index }}</span>
+                                <span class="badge bg-info me-2">{{ answer.question.get_type_name() }}</span>
+                                <strong>分值：{{ answer.paper_question.score if answer.paper_question else answer.question.score }} 分</strong>
+                            </span>
+                            {% if answer.is_objective %}
+                                {% if answer.is_correct %}
+                                <span class="badge bg-success"><i class="fas fa-check"></i> 正确</span>
+                                {% else %}
+                                <span class="badge bg-danger"><i class="fas fa-times"></i> 错误</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="badge bg-secondary">主观题</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <h6><strong>题目：</strong></h6>
+                            <p>{{ answer.question.content }}</p>
+                        </div>
+
+                        {% if answer.question.options %}
+                        <div class="mb-4">
+                            <h6><strong>选项：</strong></h6>
+                            {% set options = answer.question.options %}
+                            {% if options is iterable and options is not string %}
+                                {% for opt in options %}
+                                    {% if opt is mapping %}
+                                        {% set opt_label = opt.label %}
+                                        {% set opt_text = opt.text %}
+                                    {% else %}
+                                        {% set opt_label = chr(65 + loop.index0) %}
+                                        {% set opt_text = opt %}
+                                    {% endif %}
+                                    {% set is_user_answer = opt_label|string in (answer.user_answer or '')|string %}
+                                    {% set is_correct_answer = opt_label|string in (answer.correct_answer or '')|string %}
+                                    <div class="answer-option p-2 mb-1 rounded border 
+                                        {% if is_user_answer and not is_correct_answer %}wrong
+                                        {% elif is_correct_answer %}correct{% endif %}">
+                                        {% if is_user_answer and not is_correct_answer %}
+                                        <i class="fas fa-times text-danger me-2"></i>
+                                        {% elif is_correct_answer %}
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        {% endif %}
+                                        <strong>{{ opt_label }}.</strong> {{ opt_text }}
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <h6><strong>您的答案：</strong></h6>
+                                <div class="p-3 bg-light rounded">
+                                    {{ answer.user_answer or '（未作答）' }}
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <h6><strong>正确答案：</strong></h6>
+                                <div class="p-3 bg-success bg-opacity-10 rounded">
+                                    {{ answer.correct_answer or '-' }}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if answer.question.explanation %}
+                        <div class="mt-3">
+                            <h6><strong>答案解析：</strong></h6>
+                            <div class="p-3 bg-info bg-opacity-10 rounded">
+                                {{ answer.question.explanation }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                <div class="text-center mb-5">
+                    <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary me-2">
+                        <i class="fas fa-home"></i> 返回首页
+                    </a>
+                    <a href="{{ url_for('student.exam_history') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-history"></i> 查看历史
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

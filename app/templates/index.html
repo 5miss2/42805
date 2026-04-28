@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 text-center">
+            <div class="jumbotron bg-light p-5 rounded-3">
+                <h1 class="display-4 mb-4">
+                    <i class="fas fa-graduation-cap text-primary"></i> 在线考试系统
+                </h1>
+                <p class="lead mb-4 text-secondary">
+                    完整实现题库管理、试卷生成、在线考试、自动阅卷、成绩统计、错题分析、防作弊监控等核心功能，
+                    全流程线上化闭环管理，满足各类教育机构在线考试全部需求。
+                </p>
+                <hr class="my-4">
+                <div class="row mt-5">
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-book text-primary fa-3x mb-3"></i>
+                                <h5 class="card-title">题库管理</h5>
+                                <p class="card-text text-muted">支持多种题型，分类管理，批量导入导出</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-file-alt text-success fa-3x mb-3"></i>
+                                <h5 class="card-title">智能组卷</h5>
+                                <p class="card-text text-muted">手动组卷与智能组卷相结合，灵活高效</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-shield-alt text-warning fa-3x mb-3"></i>
+                                <h5 class="card-title">防作弊监控</h5>
+                                <p class="card-text text-muted">切屏检测、IP限制、超时控制多重保障</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-clipboard-check text-info fa-3x mb-3"></i>
+                                <h5 class="card-title">自动阅卷</h5>
+                                <p class="card-text text-muted">客观题自动评分，主观题支持教师批阅</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-chart-bar text-danger fa-3x mb-3"></i>
+                                <h5 class="card-title">成绩统计</h5>
+                                <p class="card-text text-muted">多维度数据分析，报表导出功能</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <i class="fas fa-brain text-secondary fa-3x mb-3"></i>
+                                <h5 class="card-title">错题分析</h5>
+                                <p class="card-text text-muted">智能错题记录，个性化复习推荐</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% if not current_user.is_authenticated %}
+                <div class="mt-5">
+                    <a class="btn btn-primary btn-lg me-3" href="{{ url_for('auth.login') }}" role="button">
+                        <i class="fas fa-sign-in-alt"></i> 立即登录
+                    </a>
+                    <a class="btn btn-outline-primary btn-lg" href="{{ url_for('auth.register') }}" role="button">
+                        <i class="fas fa-user-plus"></i> 免费注册
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

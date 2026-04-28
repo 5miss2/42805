@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}错题详情{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-info-circle"></i> 错题详情</h5>
+                            <div>
+                                <span class="badge 
+                                    {% if wq.status == 'new' %}bg-danger
+                                    {% elif wq.status == 'reviewed' %}bg-warning
+                                    {% else %}bg-success{% endif %}">
+                                    {{ wq.get_status_name() }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <strong>错误次数：</strong>
+                                <span class="text-danger">{{ wq.error_count }}</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>复习次数：</strong>
+                                <span class="text-info">{{ wq.review_count }}</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>题型：</strong>
+                                <span class="badge bg-info">{{ question.get_type_name() }}</span>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>难度：</strong>
+                                <span class="badge 
+                                    {% if question.difficulty == 1 %}bg-success
+                                    {% elif question.difficulty == 2 %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ question.get_difficulty_name() }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="mb-4">
+                            <h6><strong>题目内容：</strong></h6>
+                            <div class="p-3 bg-light rounded">
+                                {{ question.content }}
+                            </div>
+                        </div>
+                        
+                        {% if options %}
+                        <div class="mb-4">
+                            <h6><strong>选项：</strong></h6>
+                            <div class="p-3 bg-light rounded">
+                                {% for opt in options %}
+                                    {% if opt is mapping %}
+                                        {% set opt_label = opt.label %}
+                                        {% set opt_text = opt.text %}
+                                    {% else %}
+                                        {% set opt_label = chr(65 + loop.index0) %}
+                                        {% set opt_text = opt %}
+                                    {% endif %}
+                                    {% set is_user_answer = opt_label|string in (wq.user_answer or '')|string %}
+                                    {% set is_correct_answer = opt_label|string in (wq.correct_answer or '')|string %}
+                                    <div class="p-2 mb-1 rounded 
+                                        {% if is_user_answer and not is_correct_answer %}bg-danger bg-opacity-10
+                                        {% elif is_correct_answer %}bg-success bg-opacity-10{% endif %}">
+                                        {% if is_user_answer and not is_correct_answer %}
+                                        <span class="text-danger"><i class="fas fa-times"></i> 您的答案</span>
+                                        {% elif is_correct_answer %}
+                                        <span class="text-success"><i class="fas fa-check"></i> 正确答案</span>
+                                        {% endif %}
+                                        <strong class="ms-2">{{ opt_label }}.</strong> {{ opt_text }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <h6><strong>您的错误答案：</strong></h6>
+                                <div class="p-3 bg-danger bg-opacity-10 rounded text-danger">
+                                    {{ wq.user_answer or '（未作答）' }}
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <h6><strong>正确答案：</strong></h6>
+                                <div class="p-3 bg-success bg-opacity-10 rounded text-success">
+                                    {{ wq.correct_answer or '-' }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if question.explanation %}
+                        <div class="mb-4">
+                            <h6><strong>答案解析：</strong></h6>
+                            <div class="p-3 bg-info bg-opacity-10 rounded text-info">
+                                {{ question.explanation }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if wq.reviews.count() > 0 %}
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-history"></i> 复习记录</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            {% for review in wq.reviews %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>
+                                        {% if review.is_correct %}
+                                        <span class="badge bg-success"><i class="fas fa-check"></i> 答对</span>
+                                        {% else %}
+                                        <span class="badge bg-danger"><i class="fas fa-times"></i> 答错</span>
+                                        {% endif %}
+                                    </span>
+                                    <small class="text-muted">{{ review.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                {% if review.notes %}
+                                <p class="mb-0 mt-2 text-muted small">{{ review.notes }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="text-center mb-5">
+                    <a href="{{ url_for('student.practice_wrong_question', id=wq.id) }}" class="btn btn-primary me-2">
+                        <i class="fas fa-play"></i> 再做一次
+                    </a>
+                    <a href="{{ url_for('student.wrong_questions') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> 返回错题本
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

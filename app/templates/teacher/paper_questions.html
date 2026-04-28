@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}试卷组卷{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-edit"></i> 试卷组卷 - {{ paper.title }}</h2>
+            <div>
+                <a href="{{ url_for('teacher.edit_paper', id=paper.id) }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-cog"></i> 试卷设置
+                </a>
+                <a href="{{ url_for('teacher.papers') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <strong>当前总分：</strong> <span class="text-primary h5">{{ paper.total_score }}</span> 分
+                    </div>
+                    <div class="col-md-4">
+                        <strong>题目数量：</strong> <span class="text-primary h5">{{ paper_questions|length }}</span> 道
+                    </div>
+                    <div class="col-md-4">
+                        <strong>考试时长：</strong> <span class="text-primary h5">{{ paper.duration_minutes }}</span> 分钟
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-list"></i> 已添加的题目</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if paper_questions %}
+                        <div class="list-group">
+                            {% for pq in paper_questions %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between align-items-start">
+                                    <div>
+                                        <span class="badge bg-primary me-2">{{ loop.index }}</span>
+                                        <span class="badge bg-info me-2">{{ pq.question.get_type_name() }}</span>
+                                        <span class="badge 
+                                            {% if pq.question.difficulty == 1 %}bg-success
+                                            {% elif pq.question.difficulty == 2 %}bg-warning
+                                            {% else %}bg-danger{% endif %} me-2">
+                                            {{ pq.question.get_difficulty_name() }}
+                                        </span>
+                                        <strong>{{ pq.score }} 分</strong>
+                                    </div>
+                                    <form action="{{ url_for('teacher.remove_question_from_paper', paper_id=paper.id, pq_id=pq.id) }}" method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-times"></i> 移除
+                                        </button>
+                                    </form>
+                                </div>
+                                <p class="mt-2 mb-0 text-muted small">
+                                    {{ pq.question.content[:100] }}{% if pq.question.content|length > 100 %}...{% endif %}
+                                </p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center py-4">暂无题目，请从右侧添加</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-plus"></i> 添加题目</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ url_for('teacher.add_question_to_paper', paper_id=paper.id) }}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label">选择题目</label>
+                                <select name="question_id" class="form-select" required>
+                                    <option value="">请选择...</option>
+                                    {% for q in available_questions %}
+                                    <option value="{{ q.id }}">
+                                        [{{ q.get_type_name() }}] {{ q.content[:40] }}{% if q.content|length > 40 %}...{% endif %}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">分值</label>
+                                <input type="number" name="score" class="form-control" value="1.0" min="0" step="0.5" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-plus"></i> 添加题目
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-magic"></i> 智能组卷</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ url_for('teacher.smart_add_questions', paper_id=paper.id) }}" method="post">
+                            <p class="text-muted small">根据题型和难度自动添加题目到试卷</p>
+                            <div class="mb-2">
+                                <label class="form-label small">分类</label>
+                                <select name="category" class="form-select form-select-sm">
+                                    <option value="0">全部</option>
+                                </select>
+                            </div>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small">单选题</label>
+                                    <input type="number" name="single_choice_count" class="form-control form-control-sm" min="0" value="0">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">每题分值</label>
+                                    <input type="number" name="single_choice_score" class="form-control form-control-sm" min="0" step="0.5" value="2">
+                                </div>
+                            </div>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small">多选题</label>
+                                    <input type="number" name="multiple_choice_count" class="form-control form-control-sm" min="0" value="0">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">每题分值</label>
+                                    <input type="number" name="multiple_choice_score" class="form-control form-control-sm" min="0" step="0.5" value="3">
+                                </div>
+                            </div>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small">判断题</label>
+                                    <input type="number" name="true_false_count" class="form-control form-control-sm" min="0" value="0">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">每题分值</label>
+                                    <input type="number" name="true_false_score" class="form-control form-control-sm" min="0" step="0.5" value="1">
+                                </div>
+                            </div>
+                            <div class="row g-1 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small">填空题</label>
+                                    <input type="number" name="fill_blank_count" class="form-control form-control-sm" min="0" value="0">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">每题分值</label>
+                                    <input type="number" name="fill_blank_score" class="form-control form-control-sm" min="0" step="0.5" value="2">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-info w-100">
+                                <i class="fas fa-magic"></i> 智能添加
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

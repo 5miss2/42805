@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}个人信息{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user"></i> 个人信息</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <i class="fas fa-user-circle text-primary" style="font-size: 8rem;"></i>
+                            <h4 class="mt-3">{{ current_user.real_name or current_user.username }}</h4>
+                            <span class="badge bg-secondary">{{ current_user.role.name if current_user.role else '用户' }}</span>
+                        </div>
+                        <div class="col-md-8">
+                            <table class="table table-borderless">
+                                <tbody>
+                                    <tr>
+                                        <td style="width: 30%;"><strong>用户名：</strong></td>
+                                        <td>{{ current_user.username }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>真实姓名：</strong></td>
+                                        <td>{{ current_user.real_name or '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>邮箱：</strong></td>
+                                        <td>{{ current_user.email }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>学号/工号：</strong></td>
+                                        <td>{{ current_user.student_id }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>角色：</strong></td>
+                                        <td>{{ current_user.role.name if current_user.role else '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>账户状态：</strong></td>
+                                        <td>
+                                            {% if current_user.active %}
+                                            <span class="badge bg-success">正常</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">已禁用</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>最后登录：</strong></td>
+                                        <td>{{ current_user.last_login.strftime('%Y-%m-%d %H:%M') if current_user.last_login else '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>注册时间：</strong></td>
+                                        <td>{{ current_user.created_at.strftime('%Y-%m-%d %H:%M') if current_user.created_at else '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-end">
+                        <a href="{{ url_for('auth.change_password') }}" class="btn btn-warning">
+                            <i class="fas fa-key"></i> 修改密码
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

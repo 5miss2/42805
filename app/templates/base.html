@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}在线考试系统{% endblock %}</title>
+    {{ bootstrap.load_css() }}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { padding-top: 56px; }
+        .sidebar { position: fixed; top: 56px; bottom: 0; left: 0; z-index: 1000; padding: 20px 0; overflow-x: hidden; overflow-y: auto; background-color: #f8f9fa; border-right: 1px solid #dee2e6; }
+        .sidebar .nav-link { color: #333; padding: 10px 20px; }
+        .sidebar .nav-link:hover { background-color: #e9ecef; }
+        .sidebar .nav-link.active { background-color: #0d6efd; color: white; }
+        .main-content { margin-left: 250px; padding: 20px; }
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; } }
+        .card-header h5 { margin: 0; }
+        .exam-timer { font-size: 2rem; font-weight: bold; color: #dc3545; font-family: monospace; }
+        .question-card { margin-bottom: 20px; }
+        .question-number { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; background-color: #0d6efd; color: white; border-radius: 50%; margin-right: 10px; font-weight: bold; }
+        .answer-option { padding: 10px 15px; margin: 5px 0; border: 1px solid #dee2e6; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+        .answer-option:hover { background-color: #f8f9fa; }
+        .answer-option.selected { background-color: #d1ecf1; border-color: #bee5eb; }
+        .answer-option.correct { background-color: #d4edda; border-color: #c3e6cb; }
+        .answer-option.wrong { background-color: #f8d7da; border-color: #f5c6cb; }
+        .stats-card { text-align: center; padding: 20px; }
+        .stats-number { font-size: 2.5rem; font-weight: bold; color: #0d6efd; }
+        .stats-label { color: #6c757d; margin-top: 5px; }
+        .progress-bar-container { height: 20px; background-color: #e9ecef; border-radius: 10px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #0d6efd, #6610f2); transition: width 0.3s; }
+        .nav-dropdown-user { min-width: 200px; }
+        .badge-status { font-size: 0.85em; padding: 5px 10px; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="fas fa-graduation-cap"></i> 在线考试系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_administrator() or current_user.is_teacher() %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.dashboard') }}">
+                                    <i class="fas fa-home"></i> 工作台
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.questions') }}">
+                                    <i class="fas fa-book"></i> 题库管理
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.papers') }}">
+                                    <i class="fas fa-file-alt"></i> 试卷管理
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.exams') }}">
+                                    <i class="fas fa-calendar-check"></i> 考试管理
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('teacher.statistics') }}">
+                                    <i class="fas fa-chart-bar"></i> 成绩统计
+                                </a>
+                            </li>
+                            {% if current_user.is_administrator() %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.users') }}">
+                                    <i class="fas fa-users"></i> 用户管理
+                                </a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('student.dashboard') }}">
+                                    <i class="fas fa-home"></i> 首页
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('student.exams') }}">
+                                    <i class="fas fa-calendar-check"></i> 我的考试
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('student.exam_history') }}">
+                                    <i class="fas fa-history"></i> 考试历史
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('student.wrong_questions') }}">
+                                    <i class="fas fa-exclamation-circle"></i> 错题本
+                                    {% set wrong_count = current_user.wrong_questions.filter_by(status='new').count() %}
+                                    {% if wrong_count > 0 %}
+                                    <span class="badge bg-danger">{{ wrong_count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i> {{ current_user.real_name or current_user.username }}
+                            <span class="badge bg-secondary">{{ current_user.role.name if current_user.role else '用户' }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end nav-dropdown-user" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                <i class="fas fa-user"></i> 个人信息
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                                <i class="fas fa-key"></i> 修改密码
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt"></i> 退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-sign-in-alt"></i> 登录
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.register') }}">
+                            <i class="fas fa-user-plus"></i> 注册
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show m-3" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    {{ bootstrap.load_js() }}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.3.0/chart.umd.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

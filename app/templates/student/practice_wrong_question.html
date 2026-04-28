@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}错题练习{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-edit"></i> 错题练习</h5>
+                            <div>
+                                <span class="badge bg-info me-2">{{ question.get_type_name() }}</span>
+                                <span class="badge 
+                                    {% if question.difficulty == 1 %}bg-success
+                                    {% elif question.difficulty == 2 %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ question.get_difficulty_name() }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4 p-3 bg-light rounded">
+                            <h5>{{ question.content }}</h5>
+                        </div>
+
+                        <form id="practice-form" method="post" action="{{ url_for('student.review_wrong_question', id=wq.id) }}">
+                            {% if question.question_type == 'single_choice' %}
+                                {% if options %}
+                                <div class="answer-options mb-4">
+                                    {% for opt in options %}
+                                        {% if opt is mapping %}
+                                            {% set opt_label = opt.label %}
+                                            {% set opt_text = opt.text %}
+                                        {% else %}
+                                            {% set opt_label = chr(65 + loop.index0) %}
+                                            {% set opt_text = opt %}
+                                        {% endif %}
+                                        <label class="answer-option d-block p-3 mb-2 rounded border">
+                                            <input type="radio" name="answer" value="{{ opt_label }}" required>
+                                            <strong>{{ opt_label }}.</strong> {{ opt_text }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                            {% elif question.question_type == 'multiple_choice' %}
+                                {% if options %}
+                                <div class="alert alert-info small">
+                                    <i class="fas fa-info-circle"></i> 本题为多选题，请选择所有正确答案
+                                </div>
+                                <div class="answer-options mb-4">
+                                    {% for opt in options %}
+                                        {% if opt is mapping %}
+                                            {% set opt_label = opt.label %}
+                                            {% set opt_text = opt.text %}
+                                        {% else %}
+                                            {% set opt_label = chr(65 + loop.index0) %}
+                                            {% set opt_text = opt %}
+                                        {% endif %}
+                                        <label class="answer-option d-block p-3 mb-2 rounded border">
+                                            <input type="checkbox" name="answer" value="{{ opt_label }}">
+                                            <strong>{{ opt_label }}.</strong> {{ opt_text }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                            {% elif question.question_type == 'true_false' %}
+                            <div class="answer-options mb-4">
+                                <label class="answer-option d-block p-3 mb-2 rounded border">
+                                    <input type="radio" name="answer" value="true" required>
+                                    <strong>对</strong>
+                                </label>
+                                <label class="answer-option d-block p-3 mb-2 rounded border">
+                                    <input type="radio" name="answer" value="false" required>
+                                    <strong>错</strong>
+                                </label>
+                            </div>
+
+                            {% elif question.question_type == 'fill_blank' %}
+                            <div class="mb-4">
+                                <label class="form-label">请填写答案：</label>
+                                <input type="text" name="answer" class="form-control" required>
+                            </div>
+
+                            {% else %}
+                            <div class="mb-4">
+                                <label class="form-label">请作答：</label>
+                                <textarea name="answer" class="form-control" rows="5" required></textarea>
+                            </div>
+                            {% endif %}
+
+                            <div class="mb-4">
+                                <label class="form-label">复习笔记（可选）：</label>
+                                <textarea name="notes" class="form-control" rows="3" placeholder="记录您的解题思路或知识点..."></textarea>
+                            </div>
+
+                            <div class="text-center">
+                                <button type="button" class="btn btn-primary me-2" onclick="checkAnswer()">
+                                    <i class="fas fa-check"></i> 提交答案
+                                </button>
+                                <a href="{{ url_for('student.wrong_questions') }}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left"></i> 返回
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="resultModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="result-header">
+                <h5 class="modal-title" id="result-title"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <h6><strong>您的答案：</strong></h6>
+                    <p id="user-answer-display" class="p-2 bg-light rounded"></p>
+                </div>
+                <div class="mb-3">
+                    <h6><strong>正确答案：</strong></h6>
+                    <p id="correct-answer-display" class="p-2 bg-success bg-opacity-10 rounded text-success"></p>
+                </div>
+                {% if question.explanation %}
+                <div>
+                    <h6><strong>答案解析：</strong></h6>
+                    <p class="p-2 bg-info bg-opacity-10 rounded text-info">{{ question.explanation }}</p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="continueReview(false)">
+                    <i class="fas fa-times"></i> 标记为未掌握
+                </button>
+                <button type="button" class="btn btn-success" onclick="continueReview(true)">
+                    <i class="fas fa-check"></i> 标记为掌握
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var isCorrect = false;
+    var userAnswer = '';
+    var correctAnswer = '{{ question.correct_answer|tojson|safe }}';
+    
+    function checkAnswer() {
+        var form = document.getElementById('practice-form');
+        var questionType = '{{ question.question_type }}';
+        
+        if (questionType === 'multiple_choice') {
+            var checkboxes = document.querySelectorAll('input[name="answer"]:checked');
+            if (checkboxes.length === 0) {
+                alert('请至少选择一个答案');
+                return;
+            }
+            userAnswer = Array.from(checkboxes).map(cb => cb.value).join(',');
+        } else if (questionType === 'single_choice' || questionType === 'true_false') {
+            var radio = document.querySelector('input[name="answer"]:checked');
+            if (!radio) {
+                alert('请选择答案');
+                return;
+            }
+            userAnswer = radio.value;
+        } else {
+            var input = document.querySelector('input[name="answer"]') || document.querySelector('textarea[name="answer"]');
+            if (input && !input.value.trim()) {
+                alert('请填写答案');
+                return;
+            }
+            userAnswer = input ? input.value : '';
+        }
+        
+        var correctAns;
+        try {
+            correctAns = JSON.parse(correctAnswer);
+        } catch {
+            correctAns = correctAnswer;
+        }
+        
+        if (questionType === 'single_choice' || questionType === 'true_false') {
+            isCorrect = (userAnswer === correctAns || userAnswer.toLowerCase() === String(correctAns).toLowerCase());
+        } else if (questionType === 'multiple_choice') {
+            var userChoices = new Set(userAnswer.split(','));
+            var correctChoices;
+            if (Array.isArray(correctAns)) {
+                correctChoices = new Set(correctAns);
+            } else {
+                correctChoices = new Set([String(correctAns)]);
+            }
+            isCorrect = (userChoices.size === correctChoices.size && 
+                         [...userChoices].every(v => correctChoices.has(v)));
+        } else if (questionType === 'fill_blank') {
+            if (Array.isArray(correctAns)) {
+                isCorrect = correctAns.some(a => userAnswer.trim() === String(a).trim());
+            } else {
+                isCorrect = (userAnswer.trim() === String(correctAns).trim());
+            }
+        } else {
+            isCorrect = false;
+        }
+        
+        showResult();
+    }
+    
+    function showResult() {
+        var header = document.getElementById('result-header');
+        var title = document.getElementById('result-title');
+        var userDisplay = document.getElementById('user-answer-display');
+        var correctDisplay = document.getElementById('correct-answer-display');
+        
+        if (isCorrect) {
+            header.className = 'modal-header bg-success text-white';
+            title.innerHTML = '<i class="fas fa-check-circle"></i> 回答正确！';
+        } else {
+            header.className = 'modal-header bg-danger text-white';
+            title.innerHTML = '<i class="fas fa-times-circle"></i> 回答错误';
+        }
+        
+        userDisplay.textContent = userAnswer;
+        
+        var correctAns;
+        try {
+            correctAns = JSON.parse(correctAnswer);
+        } catch {
+            correctAns = correctAnswer;
+        }
+        correctDisplay.textContent = Array.isArray(correctAns) ? correctAns.join(', ') : correctAns;
+        
+        var modal = new bootstrap.Modal(document.getElementById('resultModal'));
+        modal.show();
+    }
+    
+    function continueReview(correct) {
+        var form = document.getElementById('practice-form');
+        var isCorrectInput = document.createElement('input');
+        isCorrectInput.type = 'hidden';
+        isCorrectInput.name = 'is_correct';
+        isCorrectInput.value = correct ? '1' : '0';
+        form.appendChild(isCorrectInput);
+        
+        form.submit();
+    }
+</script>
+{% endblock %}

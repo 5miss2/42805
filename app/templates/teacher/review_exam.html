@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}批阅试卷{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-clipboard-check"></i> 批阅试卷</h2>
+            <div>
+                <a href="{{ url_for('teacher.exam_records', id=exam.id) }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>学生：</strong> {{ record.student.real_name or record.student.username }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>学号：</strong> {{ record.student.student_id }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>提交时间：</strong> {{ record.submit_time.strftime('%Y-%m-%d %H:%M') if record.submit_time else '-' }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>用时：</strong> {{ record.time_spent_seconds // 60 }} 分 {{ record.time_spent_seconds % 60 }} 秒
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <strong>客观题得分：</strong> <span class="text-success h5">{{ record.objective_score }}</span> 分
+                    </div>
+                    <div class="col-md-4">
+                        <strong>主观题得分：</strong> <span class="text-warning h5">{{ record.subjective_score }}</span> 分
+                    </div>
+                    <div class="col-md-4">
+                        <strong>总分：</strong> <span class="text-primary h5">{{ record.total_score if record.total_score is not none else '-' }}</span> 分
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form action="{{ url_for('teacher.save_subjective_scores', id=record.id) }}" method="post">
+            {% for answer in answers %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>
+                            <span class="question-number">{{ loop.index }}</span>
+                            <span class="badge bg-info me-2">{{ answer.question.get_type_name() }}</span>
+                            <strong>分值：{{ answer.paper_question.score if answer.paper_question else answer.question.score }} 分</strong>
+                        </span>
+                        {% if answer.is_objective %}
+                            {% if answer.is_correct %}
+                            <span class="badge bg-success">正确</span>
+                            {% else %}
+                            <span class="badge bg-danger">错误</span>
+                            {% endif %}
+                        {% else %}
+                        <span class="badge bg-warning">主观题</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h6><strong>题目：</strong></h6>
+                        <p>{{ answer.question.content }}</p>
+                    </div>
+                    
+                    {% if answer.question.options %}
+                    <div class="mb-4">
+                        <h6><strong>选项：</strong></h6>
+                        {% set options = answer.question.options %}
+                        {% if options is iterable and options is not string %}
+                            {% for opt in options %}
+                                {% if opt is mapping %}
+                                    <div class="answer-option {% if opt.label|string in answer.user_answer|string or answer.user_answer == opt.label %}selected{% endif %} {% if opt.label|string in answer.correct_answer|string or answer.correct_answer == opt.label %}correct{% endif %}">
+                                        <strong>{{ opt.label }}.</strong> {{ opt.text }}
+                                    </div>
+                                {% else %}
+                                    <div class="answer-option">
+                                        <strong>{{ chr(65 + loop.index0) }}.</strong> {{ opt }}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6><strong>学生答案：</strong></h6>
+                            <div class="p-3 bg-light rounded">
+                                {{ answer.user_answer or '（未作答）' }}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6><strong>正确答案：</strong></h6>
+                            <div class="p-3 bg-success bg-opacity-10 rounded">
+                                {{ answer.correct_answer or '-' }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if not answer.is_objective %}
+                    <div class="row mt-3">
+                        <div class="col-md-4">
+                            <label class="form-label"><strong>评分：</strong></label>
+                            <div class="input-group">
+                                <input type="number" name="score_{{ answer.id }}" class="form-control" 
+                                       value="{{ answer.score }}" min="0" max="{{ answer.paper_question.score if answer.paper_question else answer.question.score }}" step="0.5">
+                                <span class="input-group-text">/ {{ answer.paper_question.score if answer.paper_question else answer.question.score }} 分</span>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label"><strong>评语：</strong></label>
+                            <textarea name="comment_{{ answer.id }}" class="form-control" rows="1">{{ answer.teacher_comment or '' }}</textarea>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            {% set has_subjective = answers|selectattr('is_objective', 'equalto', false)|list %}
+            {% if has_subjective %}
+            <div class="text-center mb-5">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> 保存主观题评分
+                </button>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}

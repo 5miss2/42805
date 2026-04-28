@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}考试管理{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-calendar-check"></i> 考试管理</h2>
+            <a href="{{ url_for('teacher.add_exam') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> 安排考试
+            </a>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="btn-group">
+                    <a href="{{ url_for('teacher.exams') }}" class="btn {% if not current_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        全部
+                    </a>
+                    {% for val, name in statuses %}
+                    <a href="{{ url_for('teacher.exams', status=val) }}" class="btn {% if current_status == val %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                        {{ name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% if exams %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>考试名称</th>
+                                <th>试卷</th>
+                                <th>开始时间</th>
+                                <th>结束时间</th>
+                                <th>时长</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in exams %}
+                            <tr>
+                                <td>{{ exam.id }}</td>
+                                <td>{{ exam.title }}</td>
+                                <td>{{ exam.paper.title if exam.paper else '-' }}</td>
+                                <td>{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ exam.end_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ exam.duration_minutes }} 分钟</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if exam.status == 'scheduled' %}bg-secondary
+                                        {% elif exam.status == 'in_progress' %}bg-primary
+                                        {% elif exam.status == 'pending_review' %}bg-warning
+                                        {% elif exam.status == 'completed' %}bg-success
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ exam.get_status_name() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('teacher.exam_records', id=exam.id) }}" class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-chart-bar"></i> 成绩
+                                    </a>
+                                    <a href="{{ url_for('teacher.edit_exam', id=exam.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i> 编辑
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无考试数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

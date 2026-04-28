@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}题目详情{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-info-circle"></i> 题目详情</h5>
+                        <div>
+                            <a href="{{ url_for('teacher.edit_question', id=question.id) }}" class="btn btn-primary">
+                                <i class="fas fa-edit"></i> 编辑
+                            </a>
+                            <a href="{{ url_for('teacher.questions') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> 返回
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-2">
+                                <strong>题目ID：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                {{ question.id }}
+                            </div>
+                            <div class="col-md-2">
+                                <strong>题型：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="badge bg-info">{{ question.get_type_name() }}</span>
+                            </div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-md-2">
+                                <strong>分类：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                {{ question.category.name if question.category else '-' }}
+                            </div>
+                            <div class="col-md-2">
+                                <strong>难度：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="badge 
+                                    {% if question.difficulty == 1 %}bg-success
+                                    {% elif question.difficulty == 2 %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ question.get_difficulty_name() }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-md-2">
+                                <strong>默认分值：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                {{ question.score }} 分
+                            </div>
+                            <div class="col-md-2">
+                                <strong>状态：</strong>
+                            </div>
+                            <div class="col-md-4">
+                                {% if question.is_active %}
+                                <span class="badge bg-success">启用</span>
+                                {% else %}
+                                <span class="badge bg-secondary">禁用</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="mb-4">
+                            <h6><strong>题目内容：</strong></h6>
+                            <div class="p-3 bg-light rounded">
+                                {{ question.content }}
+                            </div>
+                        </div>
+                        
+                        {% if question.options %}
+                        <div class="mb-4">
+                            <h6><strong>选项：</strong></h6>
+                            <div class="p-3 bg-light rounded">
+                                {% if question.options is string %}
+                                    {% set options = question.options %}
+                                {% else %}
+                                    {% set options = question.options %}
+                                {% endif %}
+                                {% if options is iterable and options is not string %}
+                                    {% for opt in options %}
+                                        {% if opt is mapping %}
+                                            <p>{{ opt.label }}. {{ opt.text }}</p>
+                                        {% else %}
+                                            <p>{{ chr(65 + loop.index0) }}. {{ opt }}</p>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    <pre>{{ options }}</pre>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-4">
+                            <h6><strong>正确答案：</strong></h6>
+                            <div class="p-3 bg-success bg-opacity-10 rounded">
+                                {% if question.correct_answer is iterable and question.correct_answer is not string %}
+                                    {{ question.correct_answer|join(', ') }}
+                                {% else %}
+                                    {{ question.correct_answer }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if question.explanation %}
+                        <div class="mb-4">
+                            <h6><strong>答案解析：</strong></h6>
+                            <div class="p-3 bg-info bg-opacity-10 rounded">
+                                {{ question.explanation }}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <hr>
+                        
+                        <div class="row text-muted small">
+                            <div class="col-md-4">
+                                <strong>使用次数：</strong> {{ question.usage_count }} 次
+                            </div>
+                            <div class="col-md-4">
+                                <strong>正确次数：</strong> {{ question.correct_count }} 次
+                            </div>
+                            <div class="col-md-4">
+                                <strong>创建时间：</strong> {{ question.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

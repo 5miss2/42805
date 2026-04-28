@@ -1,5 +1,5 @@
-from datetime import datetime, timedelta
-from app import db, app
+from datetime import datetime
+from app import db
 
 class ExamStatus:
     SCHEDULED = 'scheduled'

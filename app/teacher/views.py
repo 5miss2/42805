@@ -1,11 +1,11 @@
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from flask import render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required, current_user
 from app.teacher import teacher
 from app.decorators import teacher_required
 from app.forms import (
-    QuestionForm, QuestionCategoryForm, QuestionImportForm,
+    QuestionForm, QuestionCategoryForm,
     PaperForm, SmartPaperForm, ExamForm
 )
 from app.models import (

@@ -1,6 +1,6 @@
 import json
-from datetime import datetime, timedelta
-from flask import render_template, redirect, url_for, flash, request, jsonify, session, abort
+from datetime import datetime
+from flask import render_template, redirect, url_for, flash, request, jsonify, abort
 from flask_login import login_required, current_user
 from app.student import student
 from app.decorators import student_required
@@ -9,7 +9,7 @@ from app.models import (
     Paper, PaperQuestion, Question,
     WrongQuestion, WrongQuestionStatus, WrongQuestionReview
 )
-from app import db, app
+from app import db
 
 @student.route('/dashboard')
 @login_required

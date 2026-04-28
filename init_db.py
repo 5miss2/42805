@@ -7,7 +7,7 @@ sys.path.insert(0, basedir)
 
 from app import create_app, db
 from app.models import (
-    User, Role, Permission,
+    User, Role,
     Question, QuestionCategory, QuestionType, Difficulty,
     Paper, PaperQuestion, PaperStatus,
     Exam, ExamStatus

@@ -143,7 +143,7 @@ class ExamRecord(db.Model):
         import json
         try:
             flags = json.loads(self.cheat_flags or '[]')
-        except:
+        except (json.JSONDecodeError, ValueError, TypeError):
             flags = []
         flags.append({
             'type': flag_type,

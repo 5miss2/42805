@@ -6,7 +6,7 @@ from app.student import student
 from app.decorators import student_required
 from app.models import (
     Exam, ExamStatus, ExamRecord, ExamRecordStatus, ExamAnswer,
-    Paper, PaperQuestion, Question,
+    Paper, PaperQuestion, Question, QuestionType,
     WrongQuestion, WrongQuestionStatus, WrongQuestionReview
 )
 from app import db
@@ -92,17 +92,27 @@ def start_exam(id):
             flash('您的IP地址不在允许的范围内。', 'danger')
             return redirect(url_for('student.exams'))
     
-    existing_record = ExamRecord.query.filter_by(
+    in_progress_record = ExamRecord.query.filter_by(
         exam_id=id,
-        student_id=current_user.id
+        student_id=current_user.id,
+        status=ExamRecordStatus.IN_PROGRESS
     ).first()
     
-    if existing_record:
-        if existing_record.status in [ExamRecordStatus.SUBMITTED, ExamRecordStatus.PENDING_REVIEW, ExamRecordStatus.COMPLETED]:
-            flash('您已经提交过考试了。', 'warning')
-            return redirect(url_for('student.exam_result', record_id=existing_record.id))
-        elif existing_record.status == ExamRecordStatus.IN_PROGRESS:
-            return redirect(url_for('student.take_exam', id=id))
+    if in_progress_record:
+        return redirect(url_for('student.take_exam', id=id))
+    
+    completed_attempts = ExamRecord.query.filter_by(
+        exam_id=id,
+        student_id=current_user.id
+    ).filter(ExamRecord.status.in_([
+        ExamRecordStatus.SUBMITTED,
+        ExamRecordStatus.PENDING_REVIEW,
+        ExamRecordStatus.COMPLETED
+    ])).count()
+    
+    if completed_attempts >= exam.max_attempts:
+        flash(f'您已达到最大尝试次数（{exam.max_attempts}次）。', 'danger')
+        return redirect(url_for('student.exams'))
     
     record = ExamRecord(
         exam_id=id,
@@ -135,6 +145,23 @@ def take_exam(id):
         return redirect(url_for('student.exams'))
     
     now = datetime.utcnow()
+    
+    if exam.status != ExamStatus.IN_PROGRESS:
+        _auto_submit_exam(record)
+        flash('该考试已被取消或结束。', 'danger')
+        return redirect(url_for('student.exams'))
+    
+    if now > exam.end_time:
+        _auto_submit_exam(record)
+        flash('考试已结束，已自动提交。', 'info')
+        return redirect(url_for('student.exam_result', record_id=record.id))
+    
+    if exam.ip_restriction:
+        client_ip = request.remote_addr
+        if not client_ip.startswith(exam.ip_restriction):
+            flash('您的IP地址不在允许的范围内。', 'danger')
+            return redirect(url_for('student.exams'))
+    
     elapsed_seconds = int((now - record.start_time).total_seconds())
     remaining_seconds = exam.duration_minutes * 60 - elapsed_seconds
     
@@ -170,7 +197,7 @@ def take_exam(id):
             if isinstance(question.options, str):
                 try:
                     options = json.loads(question.options)
-                except:
+                except (json.JSONDecodeError, ValueError, TypeError):
                     options = question.options
             else:
                 options = question.options
@@ -224,9 +251,11 @@ def save_answer(id):
         paper_question_id=pq_id
     ).first()
     
-    if answer:
-        answer.user_answer = user_answer
-        db.session.commit()
+    if not answer:
+        return jsonify({'success': False, 'error': '无效的题目ID'}), 400
+    
+    answer.user_answer = user_answer
+    db.session.commit()
     
     return jsonify({'success': True})
 
@@ -441,7 +470,7 @@ def review_wrong_question(id):
         if isinstance(question.options, str):
             try:
                 options = json.loads(question.options)
-            except:
+            except (json.JSONDecodeError, ValueError, TypeError):
                 options = question.options
         else:
             options = question.options
@@ -466,7 +495,7 @@ def practice_wrong_question(id):
         if isinstance(question.options, str):
             try:
                 options = json.loads(question.options)
-            except:
+            except (json.JSONDecodeError, ValueError, TypeError):
                 options = question.options
         else:
             options = question.options
@@ -493,6 +522,28 @@ def _initialize_answers(record_id, paper):
     
     db.session.commit()
 
+def _parse_user_answer(user_answer, question_type):
+    if not user_answer:
+        return None
+    
+    user_answer = user_answer.strip()
+    if not user_answer:
+        return None
+    
+    if question_type == QuestionType.MULTIPLE_CHOICE:
+        if user_answer.startswith('['):
+            try:
+                return json.loads(user_answer)
+            except (json.JSONDecodeError, ValueError):
+                pass
+        
+        if ',' in user_answer:
+            return [item.strip() for item in user_answer.split(',')]
+        
+        return [user_answer]
+    
+    return user_answer
+
 def _grade_objective_questions(record):
     answers = ExamAnswer.query.filter_by(
         exam_record_id=record.id,
@@ -506,25 +557,17 @@ def _grade_objective_questions(record):
         
         if not answer.user_answer:
             answer.is_correct = False
+            answer.score = 0
             continue
         
-        user_answer = answer.user_answer
-        if question.question_type in ['single_choice', 'true_false']:
-            is_correct = user_answer == str(question.correct_answer)
-        elif question.question_type == 'multiple_choice':
-            try:
-                user_choices = set(user_answer.split(','))
-                correct_choices = set(question.correct_answer if isinstance(question.correct_answer, list) else [question.correct_answer])
-                is_correct = user_choices == correct_choices
-            except:
-                is_correct = False
-        elif question.question_type == 'fill_blank':
-            if isinstance(question.correct_answer, list):
-                is_correct = user_answer.strip() in [str(a).strip() for a in question.correct_answer]
-            else:
-                is_correct = user_answer.strip() == str(question.correct_answer).strip()
-        else:
-            is_correct = False
+        parsed_answer = _parse_user_answer(answer.user_answer, question.question_type)
+        
+        if parsed_answer is None:
+            answer.is_correct = False
+            answer.score = 0
+            continue
+        
+        is_correct = question.check_answer(parsed_answer)
         
         answer.is_correct = is_correct
         if is_correct:

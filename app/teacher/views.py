@@ -146,6 +146,11 @@ def delete_question(id):
         flash('您没有权限删除此题目。', 'danger')
         return redirect(url_for('teacher.questions'))
     
+    paper_question_count = question.paper_questions.count()
+    if paper_question_count > 0:
+        flash(f'该题目已被 {paper_question_count} 份试卷引用，无法删除。', 'danger')
+        return redirect(url_for('teacher.view_question', id=id))
+    
     db.session.delete(question)
     db.session.commit()
     flash('题目已删除。', 'success')
@@ -622,7 +627,7 @@ def _parse_json_field(value):
     if value.startswith('[') or value.startswith('{'):
         try:
             return json.loads(value)
-        except:
+        except (json.JSONDecodeError, ValueError, TypeError):
             pass
     
     if '|' in value:
